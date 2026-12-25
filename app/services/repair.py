@@ -13,6 +13,7 @@ from enum import Enum
 
 import google.genai as genai
 
+from app.core.command_safety import find_prohibited_command
 from app.core.config import settings
 from app.core.database import get_db_path
 from app.services.llm import GeminiClient
@@ -564,6 +565,10 @@ IMPORTANT:
         # Type-specific validation
         if step_type == "bash":
             # Check for prohibited commands
+            prohibited = find_prohibited_command(patched_code)
+            if prohibited:
+                return False, f"Prohibited command in fix: {prohibited}"
+            
             lines = patched_code.split('\n')
             for line in lines:
                 line = line.strip()

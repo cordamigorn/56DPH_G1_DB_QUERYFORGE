@@ -72,6 +72,13 @@ class PipelineStep(BaseModel):
     description: Optional[str] = Field(None, description="Step description")
 
 
+class ContextSummary(BaseModel):
+    """Summary of MCP context used"""
+    tables_referenced: List[str] = Field(default_factory=list)
+    files_referenced: List[str] = Field(default_factory=list)
+    total_steps: int = 0
+
+
 class PipelineCreateResponse(BaseModel):
     """Response model for pipeline creation"""
     success: bool = Field(..., description="Operation success status")
@@ -147,13 +154,6 @@ class PipelineRepairResponse(BaseModel):
     current_status: Optional[str] = None
     final_execution_result: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
-
-
-class ContextSummary(BaseModel):
-    """Summary of MCP context used"""
-    tables_referenced: List[str] = Field(default_factory=list)
-    files_referenced: List[str] = Field(default_factory=list)
-    total_steps: int = 0
 
 
 class PipelineCommitResponse(BaseModel):

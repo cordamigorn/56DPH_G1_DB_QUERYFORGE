@@ -364,18 +364,12 @@ def extract_csv_metadata(file_path: str, preview_rows: int = 20) -> Dict[str, An
             
             # Read preview rows (actual data)
             preview_data = []
-            for i, row in enumerate(reader):
-                if i >= preview_rows:
-                    break
-                # Clean and format row data
-                cleaned_row = [cell.strip() for cell in row]
-                preview_data.append(cleaned_row)
-            
-            # Count total rows
-            total_rows = i + 1  # Rows we've read so far
-            # Continue counting remaining rows
+            total_rows = 0  # Stays 0 for empty or header-only files
             for row in reader:
                 total_rows += 1
+                if len(preview_data) < preview_rows:
+                    # Clean and format row data
+                    preview_data.append([cell.strip() for cell in row])
         
         result = {
             "headers": headers,

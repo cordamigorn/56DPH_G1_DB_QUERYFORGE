@@ -16,6 +16,7 @@ from enum import Enum
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.core.command_safety import find_prohibited_command
 from app.core.config import settings
 from app.core.database import get_db_path
 from app.services.mcp import MCPContextManager
@@ -431,6 +432,12 @@ class FilesystemCommitter:
         if not bash_steps:
             return True, None
         
+        # Check every step before running any of them
+        for step in bash_steps:
+            prohibited = find_prohibited_command(step['script_content'])
+            if prohibited:
+                return False, f"Blocked: prohibited command '{prohibited}'"
+        
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
@@ -441,7 +448,8 @@ class FilesystemCommitter:
                 
                 # Create temporary script file
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                script_path = self.data_directory / f"commit_script_{timestamp}.sh"
+                # Absolute path, because the script runs from inside the data directory
+                script_path = self.data_directory.resolve() / f"commit_script_{timestamp}.sh"
                 
                 with open(script_path, 'w') as f:
                     f.write("#!/bin/bash\n")

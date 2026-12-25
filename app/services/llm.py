@@ -11,6 +11,7 @@ from datetime import datetime
 
 import google.genai as genai
 
+from app.core.command_safety import find_prohibited_command
 from app.core.config import settings
 from app.services.mcp import MCPContextManager
 
@@ -858,6 +859,16 @@ class PipelineValidator:
                 "step_number": step_number,
                 "error_type": "empty_command",
                 "message": "Bash step has empty content"
+            })
+            return errors, warnings
+        
+        # Block destructive commands before anything else
+        prohibited = find_prohibited_command(content)
+        if prohibited:
+            errors.append({
+                "step_number": step_number,
+                "error_type": "prohibited_command",
+                "message": f"Prohibited command '{prohibited}' in Bash step"
             })
             return errors, warnings
         

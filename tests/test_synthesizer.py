@@ -101,8 +101,9 @@ class TestSQLScriptSynthesizer:
         )
         
         assert "Generated:" in script
-        assert ".mode list" in script
-        assert ".headers on" in script
+        # Scripts run through Python's sqlite3 module, which rejects CLI dot-commands
+        assert ".mode" not in script
+        assert ".headers" not in script
     
     def test_validate_syntax_balanced_transactions(self):
         """Test validation checks balanced transactions"""

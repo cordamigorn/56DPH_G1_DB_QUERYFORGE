@@ -280,6 +280,27 @@ class TestCSVMetadataExtraction:
         
         metadata = extract_csv_metadata(empty_csv)
         assert metadata["row_count_estimate"] == 0
+        assert "error" not in metadata
+    
+    def test_header_only_csv(self, temp_data_dir):
+        """Test CSV with headers but no data rows"""
+        csv_path = os.path.join(temp_data_dir, "header_only.csv")
+        with open(csv_path, 'w') as f:
+            f.write("id,name\n")
+        
+        metadata = extract_csv_metadata(csv_path)
+        assert metadata["headers"] == ["id", "name"]
+        assert metadata["row_count_estimate"] == 0
+    
+    def test_row_count_beyond_preview(self, temp_data_dir):
+        """Test all rows are counted when the preview is shorter"""
+        csv_path = os.path.join(temp_data_dir, "long.csv")
+        with open(csv_path, 'w') as f:
+            f.write("id,name\n" + "".join(f"{i},n{i}\n" for i in range(50)))
+        
+        metadata = extract_csv_metadata(csv_path, preview_rows=5)
+        assert metadata["row_count_estimate"] == 50
+        assert metadata["preview_rows"] == 5
 
 
 class TestJSONMetadataExtraction:

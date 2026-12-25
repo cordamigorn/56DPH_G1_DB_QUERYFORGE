@@ -2,7 +2,7 @@
 
 **Describe a data task in plain English and get a Bash + SQL pipeline you can test before it touches your database.**
 
-QueryForge is a FastAPI web app. It reads your SQLite schema and data files, asks Google Gemini to write a step-by-step pipeline, runs it on a copy of the database, and tries to repair any step that fails. You review the result and decide when to commit it.
+QueryForge is a FastAPI web app. It reads your SQLite schema and data files, asks Google Gemini to write a step-by-step pipeline, runs it on a copy of the database, blocks destructive commands, and tries to repair any step that fails. You review the result and decide when to commit it.
 
 > University team project (Vistula University, 2025), built with AI-assisted development. I led the development.
 
@@ -51,7 +51,7 @@ Python, FastAPI, SQLite, Google Gemini API, Pydantic, pytest, HTML
 
 ## Getting started
 
-You need **Python 3.14**, Bash (Git Bash on Windows) and a [Gemini API key](https://aistudio.google.com/apikey).
+You need **Python 3.11 or newer**, Bash (Git Bash on Windows) and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
 git clone https://github.com/cordamigorn/56DPH_G1_DB_QUERYFORGE.git
@@ -80,24 +80,22 @@ Open http://127.0.0.1:8000/web/ for the web interface or http://127.0.0.1:8000/d
 
 ## Tests
 
-The suite has 168 tests: unit tests for each service and integration tests between them. They need no real API key.
+196 tests cover the services, the steps between them and app startup. They run on a temporary database, and Gemini calls are mocked, so you need no API key.
 
 ```bash
-python reset_database.py                  # clears queryforge.db, asks you to type yes
-python -m app.utils.create_sample_data    # rewrites the sample files in data/
 python -m pytest
 ```
 
-Currently 160 pass and 8 fail. The failing tests are listed as known issues below.
+All tests pass on Python 3.11, 3.13 and 3.14.
+
+To try the app with sample tables, run `python -m app.utils.create_sample_data`. It rewrites the sample files in `data/`.
 
 ## Limitations
 
 This is a prototype for local use with sample data.
 
-- **The test run is not a security boundary.** Scripts work on copied data, but they run on your machine with your permissions. Commands outside the allowed list are logged, not blocked. Read the generated steps before you run them.
+- **The test run is not a security boundary.** Destructive commands such as `rm -rf` and `sudo` are blocked, but scripts still run on your machine with your permissions. Read the generated steps before you run them.
 - **A committed database change cannot be undone automatically.** The snapshot stores the schema, not the data.
-- **Python 3.13 and older:** the app does not start, because one response model is used before it is defined.
-- **Failing tests:** 3 expect stricter command blocking, 2 use an older Gemini client, 2 expect an older prompt or script format, and 1 shows a bug with empty CSV files.
 
 ## Project documents
 

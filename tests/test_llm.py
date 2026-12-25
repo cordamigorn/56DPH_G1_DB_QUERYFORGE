@@ -56,7 +56,7 @@ class TestPromptBuilder:
         prompt = PromptBuilder.build_system_prompt(mcp_context)
         
         assert "data/sales.csv" in prompt
-        assert "CSV with columns" in prompt
+        assert "columns: id, customer, amount" in prompt
     
     def test_build_user_prompt(self):
         """Test user prompt formatting"""
@@ -291,34 +291,30 @@ class TestPipelineValidator:
 class TestGeminiClient:
     """Test Gemini API client (mocked)"""
     
-    @patch('app.services.llm.genai.GenerativeModel')
-    @patch('app.services.llm.genai.configure')
-    def test_client_initialization(self, mock_configure, mock_model):
+    @patch('app.services.llm.genai.Client')
+    def test_client_initialization(self, mock_client_class):
         """Test client initializes with API key"""
         with patch('app.services.llm.settings.GEMINI_API_KEY', 'test_key'):
             client = GeminiClient()
             
-            mock_configure.assert_called_once_with(api_key='test_key')
+            mock_client_class.assert_called_once_with(api_key='test_key')
             assert client.api_key == 'test_key'
     
-    @patch('app.services.llm.genai.GenerativeModel')
-    @patch('app.services.llm.genai.configure')
-    def test_generate_content_success(self, mock_configure, mock_model_class):
+    @patch('app.services.llm.genai.Client')
+    def test_generate_content_success(self, mock_client_class):
         """Test successful content generation"""
         # Mock response
         mock_response = Mock()
         mock_response.text = '{"pipeline": []}'
         
-        mock_model = Mock()
-        mock_model.generate_content.return_value = mock_response
-        mock_model_class.return_value = mock_model
+        mock_client_class.return_value.models.generate_content.return_value = mock_response
         
         with patch('app.services.llm.settings.GEMINI_API_KEY', 'test_key'):
             client = GeminiClient()
             result = client.generate_content("test prompt")
             
             assert result["success"] is True
-            assert "response" in result
+            assert result["response"] == '{"pipeline": []}'
     
     def test_client_requires_api_key(self):
         """Test client raises error without API key"""

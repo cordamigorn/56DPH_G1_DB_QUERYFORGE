@@ -13,6 +13,7 @@ from typing import Dict, List, Any, Optional, Tuple
 from pathlib import Path
 from datetime import datetime
 
+from app.core.command_safety import find_prohibited_command
 from app.core.config import settings
 from app.core.database import get_db_path
 
@@ -281,6 +282,16 @@ class SandboxRunner:
         # Read script content for validation
         with open(script_path, 'r', encoding='utf-8') as f:
             script_content = f.read()
+        
+        # Never execute destructive commands, whatever generated them
+        prohibited = find_prohibited_command(script_content)
+        if prohibited:
+            logger.error(f"Blocked prohibited command '{prohibited}' in {script_path}")
+            return {
+                "stdout": "",
+                "stderr": f"Blocked: prohibited command '{prohibited}'",
+                "exit_code": 126  # Command cannot be executed
+            }
         
         # Check if script contains sqlite3 command - if so, handle it specially on Windows
         if 'sqlite3' in script_content and os.name == 'nt':

@@ -265,6 +265,32 @@ class TestFilesystemCommitter:
         committer = FilesystemCommitter()
         hash_value = committer._calculate_file_hash("/nonexistent/file.txt")
         assert hash_value is None
+    
+    def test_commit_bash_with_relative_data_directory(self, setup_database, tmp_path, monkeypatch):
+        """Test a bash step runs when DATA_DIRECTORY is relative, as in .env.example"""
+        (tmp_path / "data").mkdir()
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr("app.services.commit.settings.DATA_DIRECTORY", "./data")
+        steps = [{"id": 1, "script_content": "echo done > out.txt"}]
+        
+        success, error = FilesystemCommitter().commit_file_operations(setup_database, steps)
+        
+        assert success is True, error
+        assert (tmp_path / "data" / "out.txt").read_text().strip() == "done"
+    
+    def test_commit_blocks_prohibited_command(self, setup_database, tmp_path, monkeypatch):
+        """Test no step runs when a later one is prohibited"""
+        monkeypatch.setattr("app.services.commit.settings.DATA_DIRECTORY", str(tmp_path))
+        steps = [
+            {"id": 1, "script_content": "echo done > out.txt"},
+            {"id": 2, "script_content": "rm -rf old_data"},
+        ]
+        
+        success, error = FilesystemCommitter().commit_file_operations(setup_database, steps)
+        
+        assert success is False
+        assert "prohibited" in error
+        assert not (tmp_path / "out.txt").exists()
 
 
 class TestCommitService:
